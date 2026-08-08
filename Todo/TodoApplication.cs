@@ -9,8 +9,8 @@ using Task = Todo.models.Task;
 namespace Todo;
 
 public class TodoApplication(ITodoStore todoStore)
-{ 
-   void ManageTask(Todo.models.Todo todo,Task task)
+{
+   private void ManageTask(Todo.models.Todo todo,Task task)
    {
       var command = Utils.ShowMenu("Select an option", Menus.Task);
 
@@ -27,11 +27,26 @@ public class TodoApplication(ITodoStore todoStore)
       }
    }
 
-   void ManageTodo(Todo.models.Todo todo)
+   private void ManageTasks(models.Todo todo)
    {
-      Console.WriteLine("In Manage Todo");
-      var command = Utils.ShowMenu("Select an option:", Menus.Todo);
+      var tasks = todo.ListTasks();
+      if (!tasks.Any())
+      {
+         AnsiConsole.MarkupLine("[yellow]There are no tasks to manage.[/]");
+      }
+      var selectionPrompt = new SelectionPrompt<Task>().
+         Title("Select task you want to manage:").
+         AddChoices(tasks).
+         UseConverter(task => task.ToString());
+            
+      var selectedTask = AnsiConsole.Prompt(selectionPrompt);
+      ManageTask(todo,selectedTask);
 
+   }
+
+   private void ManageTodo(Todo.models.Todo todo)
+   {
+      var command = Utils.ShowMenu("Select an option:", Menus.Todo);
       switch (command)
       {
          case TodoCommands.AddTask:
@@ -39,13 +54,7 @@ public class TodoApplication(ITodoStore todoStore)
             todoStore.AddTask(todo.Id, taskTitle);
             break;
          case TodoCommands.ManageTasks:
-            var selectionPrompt = new SelectionPrompt<Task>().
-               Title("Select task you want to manage:").
-               AddChoices(todo.ListTasks()).
-               UseConverter(task => task.ToString());
-            
-            var selectedTask = AnsiConsole.Prompt(selectionPrompt);
-            ManageTask(todo,selectedTask);
+            ManageTasks(todo);
             break;
          case TodoCommands.DeleteTodo:
             todoStore.DeleteTodo(todo.Id);
@@ -56,6 +65,23 @@ public class TodoApplication(ITodoStore todoStore)
    }
 
 
+   private void ManageTodos()
+   {
+      var todos = todoStore.ListTodos();
+      if (todos.Count == 0)
+      {
+         AnsiConsole.MarkupLine("[yellow]There are no todos to manage.[/]");
+         return;
+      }
+      var selectionPrompt = new SelectionPrompt<Todo.models.Todo>().
+         Title("Select todo you want to manage:").
+         AddChoices(todos).
+         UseConverter(todo => todo.Title);
+            
+      var todo = AnsiConsole.Prompt(selectionPrompt);
+      ManageTodo(todo);
+
+   }
    public void Run()
    {
       while (true)
@@ -69,13 +95,7 @@ public class TodoApplication(ITodoStore todoStore)
                todoStore.AddTodo(title);
                break;
             case MainMenuCommands.ManageToDos:
-               var selectionPrompt = new SelectionPrompt<Todo.models.Todo>().
-                  Title("Select todo you want to manage:").
-                  AddChoices(todoStore.ListTodos()).
-                  UseConverter(todo => todo.Title);
-            
-               var todo = AnsiConsole.Prompt(selectionPrompt);
-               ManageTodo(todo);
+               ManageTodos();
                break;
             case MainMenuCommands.Exit:
                Exit(0);
