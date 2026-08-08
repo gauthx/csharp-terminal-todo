@@ -1,0 +1,8 @@
+[Oo]bj/
+[Bb]in/
+.DS_Store
+
+.idea/
+*.sln.DotSettings.user
+*.user
+
